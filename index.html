@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="פתק ליומן">
+<title>פתק ליומן — מפתק כתוב־יד לאירוע דיגיטלי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Assistant:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root{
+    --paper: #F2EEE3;
+    --paper-line: #DCD5C2;
+    --ink: #22201B;
+    --ink-soft: #55503F;
+    --ink-blue: #223A66;
+    --ink-blue-deep: #16274A;
+    --pen-red: #A63D2F;
+    --stamp-green: #3E5C3A;
+    --card: #FBF9F3;
+    --shadow: rgba(34, 32, 27, 0.14);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      repeating-linear-gradient(var(--paper) 0px, var(--paper) 31px, var(--paper-line) 32px),
+      var(--paper);
+    color:var(--ink);
+    font-family:'Assistant', sans-serif;
+    min-height:100vh;
+    padding-bottom:40px;
+  }
+  .margin-rule{
+    position:fixed;
+    top:0; bottom:0; right:34px;
+    width:2px;
+    background:rgba(166,61,47,0.28);
+    z-index:0;
+  }
+  header{
+    position:relative;
+    z-index:1;
+    padding:28px 22px 18px;
+    text-align:center;
+  }
+  header .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+  }
+  header h1{
+    font-family:'Frank Ruhl Libre', serif;
+    font-weight:900;
+    font-size:30px;
+    margin:6px 0 4px;
+    color:var(--ink-blue-deep);
+  }
+  header p{
+    font-size:14px;
+    color:var(--ink-soft);
+    margin:0;
+    max-width:420px;
+    margin:0 auto;
+  }
+  .steps{
+    display:flex;
+    justify-content:center;
+    gap:6px;
+    margin:20px auto 0;
+    position:relative;
+    z-index:1;
+    max-width:460px;
+    padding:0 16px;
+  }
+  .step{
+    flex:1;
+    text-align:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    padding-bottom:8px;
+    border-bottom:3px solid var(--paper-line);
+    opacity:0.55;
+  }
+  .step.active{
+    color:var(--ink-blue-deep);
+    border-bottom-color:var(--ink-blue);
+    opacity:1;
+    font-weight:600;
+  }
+  .step.done{
+    color:var(--stamp-green);
+    border-bottom-color:var(--stamp-green);
+    opacity:0.85;
+  }
+  main{
+    position:relative;
+    z-index:1;
+    max-width:480px;
+    margin:0 auto;
+    padding:22px 18px 60px;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--paper-line);
+    border-radius:3px;
+    box-shadow:0 6px 18px var(--shadow);
+    padding:20px 18px;
+    margin-bottom:16px;
+  }
+  .card h2{
+    font-family:'Frank Ruhl Libre', serif;
+    font-size:19px;
+    margin:0 0 6px;
+    color:var(--ink-blue-deep);
+  }
+  .card .sub{
+    font-size:13.5px;
+    color:var(--ink-soft);
+    line-height:1.5;
+    margin:0 0 14px;
+  }
+  .sample-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:8px;
+    margin-bottom:14px;
+  }
+  .sample-slot{
+    aspect-ratio:1;
+    border:1.5px dashed var(--paper-line);
+    border-radius:3px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    position:relative;
+    background:#fff;
+  }
+  .sample-slot img{width:100%;height:100%;object-fit:cover;}
+  .sample-slot .remove{
+    position:absolute; top:2px; left:2px;
+    background:var(--pen-red); color:#fff;
+    width:20px;height:20px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px; cursor:pointer; border:none;
+  }
+  .sample-slot.empty{
+    color:var(--ink-soft);
+    font-size:22px;
+    cursor:pointer;
+  }
+  button, .btn{
+    font-family:'Assistant', sans-serif;
+    font-weight:600;
+    font-size:15px;
+    border-radius:3px;
+    border:1.5px solid var(--ink-blue-deep);
+    padding:11px 16px;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    width:100%;
+    transition:transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  button:active{transform:scale(0.98);}
+  .btn-primary{background:var(--ink-blue-deep); color:var(--paper);}
+  .btn-primary:hover{background:var(--ink-blue);}
+  .btn-outline{background:transparent; color:var(--ink-blue-deep);}
+  .btn-red{background:transparent; color:var(--pen-red); border-color:var(--pen-red); font-size:13px; padding:8px;}
+  .btn-green{background:var(--stamp-green); border-color:var(--stamp-green); color:#fff;}
+  button:disabled{opacity:0.4; cursor:not-allowed;}
+  input[type=file]{display:none;}
+  .field{margin-bottom:12px;}
+  .field label{
+    display:block;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    letter-spacing:0.04em;
+    margin-bottom:4px;
+  }
+  .field input, .field textarea{
+    width:100%;
+    font-family:'JetBrains Mono', monospace;
+    font-size:14.5px;
+    padding:9px 10px;
+    border:1px solid var(--paper-line);
+    border-radius:2px;
+    background:#fff;
+    color:var(--ink);
+  }
+  .field textarea{resize:vertical; min-height:44px;}
+  .preview-photo{
+    width:100%;
+    border-radius:3px;
+    border:1px solid var(--paper-line);
+    margin-bottom:14px;
+    display:block;
+  }
+  .event-card{
+    border:1.5px solid var(--paper-line);
+    border-radius:3px;
+    padding:14px;
+    margin-bottom:14px;
+    background:#fff;
+    position:relative;
+  }
+  .event-card .stamp{
+    position:absolute;
+    top:10px; left:10px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:9.5px;
+    letter-spacing:0.08em;
+    border:1.5px solid var(--stamp-green);
+    color:var(--stamp-green);
+    padding:2px 6px;
+    border-radius:2px;
+    transform:rotate(-4deg);
+  }
+  .event-card .stamp.low{border-color:var(--pen-red); color:var(--pen-red);}
+  .loading{
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+    padding:30px 10px; color:var(--ink-soft); font-size:14px;
+  }
+  .spinner{
+    width:26px; height:26px;
+    border:3px solid var(--paper-line);
+    border-top-color:var(--ink-blue-deep);
+    border-radius:50%;
+    animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .export-buttons{display:flex; flex-direction:column; gap:8px; margin-top:10px;}
+  .export-buttons button{font-size:14px;}
+  .error-box{
+    background:#FBEAE6; border:1px solid var(--pen-red); color:var(--pen-red);
+    padding:10px 12px; border-radius:3px; font-size:13.5px; margin-bottom:12px;
+  }
+  .hint{font-size:12px; color:var(--ink-soft); margin-top:6px; line-height:1.5;}
+  .footer-note{
+    text-align:center; font-size:11.5px; color:var(--ink-soft);
+    font-family:'JetBrains Mono', monospace; margin-top:20px; opacity:0.7;
+  }
+  .toolbar{display:flex; gap:8px; margin-top:6px;}
+  .type-toggle{display:flex; gap:6px; margin-bottom:14px;}
+  .type-toggle button{
+    width:auto; flex:1; padding:8px; font-size:13px;
+    background:transparent; color:var(--ink-soft); border-color:var(--paper-line);
+  }
+  .type-toggle button.active-event{background:var(--ink-blue-deep); color:#fff; border-color:var(--ink-blue-deep);}
+  .type-toggle button.active-task{background:var(--stamp-green); color:#fff; border-color:var(--stamp-green);}
+  .section-title{
+    font-family:'JetBrains Mono', monospace; font-size:12px; letter-spacing:0.08em;
+    color:var(--ink-soft); margin:18px 0 8px; text-transform:uppercase;
+  }
+</style>
+</head>
+<body>
+<div class="margin-rule"></div>
+<header>
+  <div class="eyebrow">כלי אישי · פתק כתוב־יד → אירוע יומן</div>
+  <h1>פתק ליומן</h1>
+  <p>מצלמים פתק, האפליקציה קוראת את כתב היד שלכם ומכינה אירוע או משימה מוכנים ל‑Google או Outlook.</p>
+</header>
+
+<div class="steps">
+  <div class="step" id="step-1">1 · כיול</div>
+  <div class="step" id="step-2">2 · סריקה</div>
+  <div class="step" id="step-3">3 · בדיקה</div>
+  <div class="step" id="step-4">4 · ייצוא</div>
+</div>
+
+<main id="app"></main>
+
+<script>
+const ANTHROPIC_MODEL = "claude-sonnet-4-6";
+// לאחר פריסת ה-Worker (note-to-calendar-worker.js), הדביקו כאן את כתובת ה-Worker שלכם.
+// לדוגמה: "https://note-to-calendar.your-name.workers.dev"
+// כל עוד זה ריק, האפליקציה תנסה לקרוא ישירות ל-Anthropic (עובד רק בתוך Claude, לא לאחר אירוח עצמאי).
+const API_ENDPOINT = "";
+
+// כדי לאפשר הוספת משימות ל-Google Tasks (בניגוד ל-Calendar, אין קישור פשוט - צריך התחברות אמיתית):
+// 1. console.cloud.google.com -> פרויקט חדש -> APIs & Services -> OAuth consent screen (External, מצב Testing מספיק לשימוש אישי)
+// 2. Credentials -> Create Credentials -> OAuth client ID -> Web application
+// 3. Authorized JavaScript origins: הכתובת שבה תארחו את הקובץ הזה (לדוגמה https://your-site.pages.dev)
+// 4. Enable the "Google Tasks API" תחת Library
+// 5. הדביקו כאן את ה-Client ID שקיבלתם
+const GOOGLE_CLIENT_ID = "";
+
+let state = {
+  screen: 'calibrate', // calibrate | scan | analyzing | review | done
+  calibrationSamples: [], // {dataUrl}
+  noteImages: [], // dataUrl[] - אפשר לצלם כמה דפים באותה סריקה
+  events: [], // extracted, editable - each has item_type: 'event' | 'task'
+  error: null,
+  googleTasksToken: null,
+};
+
+// ---------- storage helpers ----------
+async function loadCalibration(){
+  try{
+    const res = await window.storage.get('calibration-samples', false);
+    if(res && res.value){
+      state.calibrationSamples = JSON.parse(res.value);
+    }
+  }catch(e){ /* no samples yet */ }
+}
+async function saveCalibration(){
+  try{
+    await window.storage.set('calibration-samples', JSON.stringify(state.calibrationSamples), false);
+  }catch(e){ console.error('שמירת כיול נכשלה', e); }
+}
+
+// ---------- image helpers ----------
+function fileToCompressedDataUrl(file, maxDim=900, quality=0.72){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let {width, height} = img;
+        if(width > height && width > maxDim){ height = height*(maxDim/width); width = maxDim; }
+        else if(height > maxDim){ width = width*(maxDim/height); height = maxDim; }
+        const canvas = document.createElement('canvas');
+        canvas.width = width; canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+function dataUrlToBase64(dataUrl){ return dataUrl.split(',')[1]; }
+
+// ---------- API call ----------
+async function analyzeNote(){
+  state.screen = 'analyzing';
+  state.error = null;
+  render();
+
+  const today = new Date();
+  const todayStr = today.toLocaleDateString('he-IL', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  const isoToday = today.toISOString().slice(0,10);
+
+  const content = [];
+  if(state.calibrationSamples.length){
+    content.push({type:"text", text:"להלן דוגמאות כתב היד של המשתמש, לשימוש כהפניה בזיהוי האותיות והספרות בתמונה הבאה של הפתק:"});
+    state.calibrationSamples.forEach((s, i)=>{
+      content.push({type:"text", text:`דוגמת כתב יד #${i+1}:`});
+      content.push({type:"image", source:{type:"base64", media_type:"image/jpeg", data: dataUrlToBase64(s.dataUrl)}});
+    });
+  }
+  content.push({type:"text", text:
+`להלן ${state.noteImages.length > 1 ? state.noteImages.length + ' תצלומים של פתקים בכתב יד' : 'צילום של פתק בכתב יד'}. היום הוא ${todayStr} (${isoToday}).
+קרא את כל התצלומים והחזר רשימה מאוחדת אחת של כל הפריטים מכולם, בפורמט JSON בלבד, ללא טקסט נוסף וללא markdown fences.
+לכל פריט: title, item_type ("event" אם מדובר בפגישה/אירוע עם תאריך ושעה קבועים, "task" אם זו משימה או תזכורת בלי זמן קבוע - כמו "להתקשר ל..." או "לזכור להביא..."), date (YYYY-MM-DD, פתור תאריכים יחסיים כמו "יום שלישי הבא" לפי התאריך שניתן, ואם אין תאריך למשימה אפשר null), time (HH:MM בפורמט 24 שעות, או null אם לא צוין או אם זו משימה), end_time (HH:MM או null), location (או null), notes (או null), confidence ("high"/"medium"/"low" - low אם כתב היד לא ברור או שיש ניחוש).
+אם יש כמה פריטים (בתוך תצלום אחד או פזורים בין כמה תצלומים), החזר את כולם במערך אחד משותף. אם משהו לא ברור - עדיף להחזיר confidence נמוך מאשר להמציא פרט.
+פורמט: {"events":[{...}]}`});
+  state.noteImages.forEach((img, i)=>{
+    if(state.noteImages.length > 1) content.push({type:"text", text:`פתק #${i+1}:`});
+    content.push({type:"image", source:{type:"base64", media_type:"image/jpeg", data: dataUrlToBase64(img)}});
+  });
+
+  try{
+    const url = API_ENDPOINT ? API_ENDPOINT : "https://api.anthropic.com/v1/messages";
+    const response = await fetch(url, {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        model: ANTHROPIC_MODEL,
+        max_tokens: 1000,
+        messages: [{role:"user", content}]
+      })
+    });
+    const data = await response.json();
+    const textBlocks = (data.content || []).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+    const clean = textBlocks.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(clean);
+    state.events = (parsed.events || []).map(ev => ({
+      title: ev.title || '',
+      item_type: ev.item_type === 'task' ? 'task' : 'event',
+      date: ev.date || isoToday,
+      time: ev.time || '',
+      end_time: ev.end_time || '',
+      location: ev.location || '',
+      notes: ev.notes || '',
+      confidence: ev.confidence || 'medium',
+    }));
+    if(state.events.length === 0){
+      state.error = 'לא זוהו אירועים או משימות בתצלומים. אפשר לצלם שוב עם תאורה טובה יותר ותמונה ישרה.';
+      state.screen = 'scan';
+    } else {
+      state.screen = 'review';
+    }
+  }catch(e){
+    console.error(e);
+    state.error = 'הניתוח נכשל. בדקו חיבור לאינטרנט ונסו שוב.';
+    state.screen = 'scan';
+  }
+  render();
+}
+
+// ---------- calendar export helpers ----------
+function pad(n){ return String(n).padStart(2,'0'); }
+function toICSDate(dateStr, timeStr){
+  const [y,m,d] = dateStr.split('-');
+  if(timeStr){
+    const [hh,mm] = timeStr.split(':');
+    return `${y}${m}${d}T${pad(hh)}${pad(mm)}00`;
+  }
+  return `${y}${m}${d}`;
+}
+function eventDates(ev){
+  const hasTime = !!ev.time;
+  const start = toICSDate(ev.date, ev.time);
+  let end;
+  if(ev.end_time){ end = toICSDate(ev.date, ev.end_time); }
+  else if(hasTime){
+    const [hh,mm] = ev.time.split(':').map(Number);
+    const d = new Date(2000,0,1,hh,mm+60);
+    end = toICSDate(ev.date, `${pad(d.getHours())}:${pad(d.getMinutes())}`);
+  } else {
+    const [y,m,d] = ev.date.split('-').map(Number);
+    const nd = new Date(y, m-1, d+1);
+    end = `${nd.getFullYear()}${pad(nd.getMonth()+1)}${pad(nd.getDate())}`;
+  }
+  return {start, end, allDay: !hasTime};
+}
+function buildICS(events){
+  let ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//NoteToCalendar//HE\r\n';
+  events.forEach(ev=>{
+    const uid = `${Date.now()}-${Math.random().toString(36).slice(2)}@notetocalendar`;
+    if(ev.item_type === 'task'){
+      ics += 'BEGIN:VTODO\r\n';
+      ics += `UID:${uid}\r\n`;
+      ics += `SUMMARY:${(ev.title||'משימה').replace(/\n/g,' ')}\r\n`;
+      ics += 'STATUS:NEEDS-ACTION\r\n';
+      if(ev.date) ics += `DUE;VALUE=DATE:${ev.date.replace(/-/g,'')}\r\n`;
+      if(ev.notes) ics += `DESCRIPTION:${ev.notes.replace(/\n/g,'\\n')}\r\n`;
+      ics += 'END:VTODO\r\n';
+      return;
+    }
+    const {start, end, allDay} = eventDates(ev);
+    ics += 'BEGIN:VEVENT\r\n';
+    ics += `UID:${uid}\r\n`;
+    ics += `SUMMARY:${(ev.title||'אירוע').replace(/\n/g,' ')}\r\n`;
+    if(allDay){
+      ics += `DTSTART;VALUE=DATE:${start}\r\n`;
+      ics += `DTEND;VALUE=DATE:${end}\r\n`;
+    } else {
+      ics += `DTSTART:${start}\r\n`;
+      ics += `DTEND:${end}\r\n`;
+    }
+    if(ev.location) ics += `LOCATION:${ev.location.replace(/\n/g,' ')}\r\n`;
+    if(ev.notes) ics += `DESCRIPTION:${ev.notes.replace(/\n/g,'\\n')}\r\n`;
+    ics += 'END:VEVENT\r\n';
+  });
+  ics += 'END:VCALENDAR\r\n';
+  return ics;
+}
+function downloadICS(events){
+  const ics = buildICS(events);
+  const blob = new Blob([ics], {type:'text/calendar;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'אירועים-ומשימות.ics';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function googleCalUrl(ev){
+  const {start, end} = eventDates(ev);
+  const p = new URLSearchParams({
+    action:'TEMPLATE',
+    text: ev.title || 'אירוע',
+    dates: `${start}/${end}`,
+    details: ev.notes || '',
+    location: ev.location || ''
+  });
+  return `https://calendar.google.com/calendar/render?${p.toString()}`;
+}
+
+// ---------- Google Tasks (דורש התחברות אמיתית - אין קישור פרהפיל כמו ב-Calendar) ----------
+function connectGoogleTasks(onDone){
+  if(!GOOGLE_CLIENT_ID){
+    alert('כדי להתחבר ל-Google Tasks יש קודם להגדיר GOOGLE_CLIENT_ID בקוד (ראו הערה בתחילת הקובץ).');
+    return;
+  }
+  if(!window.google || !google.accounts || !google.accounts.oauth2){
+    alert('שירות ההתחברות של Google עדיין נטען - נסו שוב בעוד רגע.');
+    return;
+  }
+  const client = google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: 'https://www.googleapis.com/auth/tasks',
+    callback: (resp)=>{
+      if(resp && resp.access_token){
+        state.googleTasksToken = resp.access_token;
+        if(onDone) onDone();
+        render();
+      }
+    }
+  });
+  client.requestAccessToken();
+}
+async function addToGoogleTasks(task){
+  if(!state.googleTasksToken){
+    connectGoogleTasks(()=> addToGoogleTasks(task));
+    return;
+  }
+  try{
+    const body = { title: task.title || 'משימה', notes: task.notes || '' };
+    if(task.date) body.due = `${task.date}T00:00:00.000Z`;
+    const res = await fetch('https://tasks.googleapis.com/tasks/v1/lists/@default/tasks', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Authorization': `Bearer ${state.googleTasksToken}` },
+      body: JSON.stringify(body)
+    });
+    if(res.ok){
+      task._addedToGoogleTasks = true;
+      render();
+    } else {
+      const errText = await res.text();
+      alert('הוספת המשימה נכשלה: ' + errText);
+    }
+  }catch(e){
+    alert('שגיאה בחיבור ל-Google Tasks');
+  }
+}
+function outlookUrl(ev){
+  const hasTime = !!ev.time;
+  const startISO = hasTime ? `${ev.date}T${ev.time}:00` : `${ev.date}T00:00:00`;
+  const endTime = ev.end_time || ev.time || '00:00';
+  const endISO = `${ev.date}T${endTime}:00`;
+  const p = new URLSearchParams({
+    path:'/calendar/action/compose',
+    rru:'addevent',
+    subject: ev.title || 'אירוע',
+    startdt: startISO,
+    enddt: endISO,
+    location: ev.location || '',
+    body: ev.notes || ''
+  });
+  return `https://outlook.office.com/calendar/0/deeplink/compose?${p.toString()}`;
+}
+
+// ---------- render ----------
+function el(html){ const d=document.createElement('div'); d.innerHTML=html; return d.firstElementChild; }
+
+function updateSteps(){
+  const order = ['calibrate','scan','analyzing','review','done'];
+  const idx = order.indexOf(state.screen);
+  const map = {1:['calibrate'],2:['scan','analyzing'],3:['review'],4:['done']};
+  for(let i=1;i<=4;i++){
+    const stepEl = document.getElementById('step-'+i);
+    stepEl.classList.remove('active','done');
+    const stepIdx = order.indexOf(map[i][0]);
+    if(order.indexOf(state.screen) === order.indexOf(map[i][0]) || (i===2 && state.screen==='analyzing')){
+      stepEl.classList.add('active');
+    } else if(idx > order.indexOf(map[i][map[i].length-1])){
+      stepEl.classList.add('done');
+    }
+  }
+}
+
+function render(){
+  updateSteps();
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+
+  if(state.screen === 'calibrate') app.appendChild(renderCalibrate());
+  else if(state.screen === 'scan') app.appendChild(renderScan());
+  else if(state.screen === 'analyzing') app.appendChild(renderAnalyzing());
+  else if(state.screen === 'review') app.appendChild(renderReview());
+  else if(state.screen === 'done') app.appendChild(renderDone());
+
+  app.appendChild(el(`<div class="footer-note">התמונות מעובדות מול Claude לצורך זיהוי הטקסט · דוגמאות הכתב יד נשמרות רק במכשיר שלך · הוספת משימות ל-Google Tasks דורשת התחברות נפרדת</div>`));
+}
+
+function renderCalibrate(){
+  const wrap = el(`<div>
+    <div class="card">
+      <h2>כיול כתב יד</h2>
+      <p class="sub">צלמו 2–4 דוגמאות קצרות של כתב היד שלכם (למשל: תאריכים, שעות, מילים כמו "פגישה"/"תזכורת"). זה עוזר לזיהוי להיות מדויק יותר. אפשר גם לדלג ולהוסיף אחר כך.</p>
+      <div class="sample-grid" id="sample-grid"></div>
+      <input type="file" accept="image/*" capture="environment" id="calib-input">
+      <button class="btn-outline" id="add-sample-btn">+ הוסיפו דוגמת כתב יד</button>
+    </div>
+    <button class="btn-primary" id="to-scan-btn">המשך לסריקת פתק ←</button>
+  </div>`);
+
+  const grid = wrap.querySelector('#sample-grid');
+  state.calibrationSamples.forEach((s, i)=>{
+    const slot = el(`<div class="sample-slot"><img src="${s.dataUrl}"><button class="remove">×</button></div>`);
+    slot.querySelector('.remove').onclick = async ()=>{
+      state.calibrationSamples.splice(i,1);
+      await saveCalibration();
+      render();
+    };
+    grid.appendChild(slot);
+  });
+  if(state.calibrationSamples.length < 4){
+    const empty = el(`<div class="sample-slot empty">+</div>`);
+    empty.onclick = ()=> wrap.querySelector('#calib-input').click();
+    grid.appendChild(empty);
+  }
+
+  wrap.querySelector('#add-sample-btn').onclick = ()=> wrap.querySelector('#calib-input').click();
+  wrap.querySelector('#calib-input').onchange = async (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const dataUrl = await fileToCompressedDataUrl(file, 700, 0.7);
+    state.calibrationSamples.push({dataUrl});
+    await saveCalibration();
+    render();
+  };
+  wrap.querySelector('#to-scan-btn').onclick = ()=>{ state.screen='scan'; render(); };
+  return wrap;
+}
+
+function renderScan(){
+  const wrap = el(`<div>
+    ${state.error ? `<div class="error-box">${state.error}</div>` : ''}
+    <div class="card">
+      <h2>סריקת פתק</h2>
+      <p class="sub">אפשר לצלם כמה דפים באותה סריקה - כולם ינותחו יחד ויתמזגו לרשימה אחת. צלמו בתאורה טובה, ישר מלמעלה.</p>
+      <div class="sample-grid" id="note-grid"></div>
+      <input type="file" accept="image/*" capture="environment" id="note-input">
+      <button class="btn-outline" id="pick-photo-btn">📷 ${state.noteImages.length ? 'הוספת דף נוסף' : 'צלמו את הפתק'}</button>
+    </div>
+    <button class="btn-primary" id="analyze-btn" ${state.noteImages.length ? '' : 'disabled'}>נתחו ${state.noteImages.length > 1 ? 'את כל הדפים' : 'את הפתק'} ←</button>
+    <button class="btn-outline" id="back-calib-btn" style="margin-top:8px;">← חזרה לכיול</button>
+  </div>`);
+
+  const grid = wrap.querySelector('#note-grid');
+  state.noteImages.forEach((img, i)=>{
+    const slot = el(`<div class="sample-slot"><img src="${img}"><button class="remove">×</button></div>`);
+    slot.querySelector('.remove').onclick = ()=>{
+      state.noteImages.splice(i,1);
+      render();
+    };
+    grid.appendChild(slot);
+  });
+
+  wrap.querySelector('#pick-photo-btn').onclick = ()=> wrap.querySelector('#note-input').click();
+  wrap.querySelector('#note-input').onchange = async (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const dataUrl = await fileToCompressedDataUrl(file, 1100, 0.78);
+    state.noteImages.push(dataUrl);
+    e.target.value = ''; // מאפשר לצלם/לבחור שוב את אותו קובץ אם צריך
+    render();
+  };
+  wrap.querySelector('#analyze-btn').onclick = ()=>{ if(state.noteImages.length) analyzeNote(); };
+  wrap.querySelector('#back-calib-btn').onclick = ()=>{ state.screen='calibrate'; render(); };
+  return wrap;
+}
+
+function renderAnalyzing(){
+  return el(`<div class="card">
+    <div class="loading">
+      <div class="spinner"></div>
+      <div>קוראים את הפתק ומחפשים אירועים…</div>
+    </div>
+  </div>`);
+}
+
+function renderReview(){
+  const wrap = el(`<div>
+    <div class="card" style="padding:12px 14px;">
+      <p class="sub" style="margin:0;">נמצאו ${state.events.length} אירוע/ים. בדקו ותקנו לפי הצורך לפני הייצוא.</p>
+      ${state.noteImages.length ? `<button class="btn-red" id="delete-now-btn" style="margin-top:10px;">🗑 מחיקת ${state.noteImages.length > 1 ? 'התצלומים' : 'תמונת הפתק'} כבר עכשיו</button>` : `<p class="hint" style="margin:8px 0 0;">✓ התצלומים נמחקו מהזיכרון</p>`}
+    </div>
+  </div>`);
+  const delBtn = wrap.querySelector('#delete-now-btn');
+  if(delBtn){
+    delBtn.onclick = ()=>{
+      state.noteImages = [];
+      state.imageDeleted = true;
+      render();
+    };
+  }
+
+  state.events.forEach((ev, i)=>{
+    const confLabel = {high:'זיהוי בטוח', medium:'זיהוי סביר', low:'לבדוק שוב'}[ev.confidence] || 'זיהוי סביר';
+    const card = el(`<div class="event-card">
+      <div class="stamp ${ev.confidence==='low'?'low':''}">${confLabel}</div>
+      <div class="type-toggle" style="margin-top:22px;">
+        <button data-type="event" class="${ev.item_type==='event'?'active-event':''}">🗓️ אירוע</button>
+        <button data-type="task" class="${ev.item_type==='task'?'active-task':''}">✓ משימה</button>
+      </div>
+      <div class="field">
+        <label>כותרת</label>
+        <input type="text" data-f="title" value="${escapeAttr(ev.title)}">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>תאריך</label>
+          <input type="date" data-f="date" value="${ev.date}">
+        </div>
+        <div class="field" style="${ev.item_type==='task' ? 'opacity:0.4;' : ''}">
+          <label>שעה ${ev.item_type==='task' ? '(לא רלוונטי למשימה)' : ''}</label>
+          <input type="time" data-f="time" value="${ev.time}" ${ev.item_type==='task' ? 'disabled' : ''}>
+        </div>
+      </div>
+      <div class="field">
+        <label>מיקום</label>
+        <input type="text" data-f="location" value="${escapeAttr(ev.location)}">
+      </div>
+      <div class="field">
+        <label>הערות</label>
+        <textarea data-f="notes">${ev.notes||''}</textarea>
+      </div>
+      <div class="toolbar">
+        <button class="btn-red" data-remove="${i}">הסרת פריט זה</button>
+      </div>
+    </div>`);
+    card.querySelectorAll('[data-f]').forEach(input=>{
+      input.oninput = ()=>{ state.events[i][input.dataset.f] = input.value; };
+    });
+    card.querySelectorAll('[data-type]').forEach(btn=>{
+      btn.onclick = ()=>{ state.events[i].item_type = btn.dataset.type; render(); };
+    });
+    card.querySelector('[data-remove]').onclick = ()=>{
+      state.events.splice(i,1);
+      render();
+    };
+    wrap.appendChild(card);
+  });
+
+  const actions = el(`<div>
+    <button class="btn-primary" id="to-export-btn" ${state.events.length? '' : 'disabled'}>המשך לייצוא ←</button>
+    <button class="btn-outline" id="rescan-btn" style="margin-top:8px;">← סריקה מחדש</button>
+  </div>`);
+  actions.querySelector('#to-export-btn').onclick = ()=>{
+    state.noteImages = []; // מחיקת התמונות מהזיכרון - כבר לא נחוצות אחרי שהנתונים חולצו ואושרו
+    state.imageDeleted = true;
+    state.screen='done';
+    render();
+  };
+  actions.querySelector('#rescan-btn').onclick = ()=>{ state.noteImages=[]; state.screen='scan'; render(); };
+  wrap.appendChild(actions);
+  return wrap;
+}
+
+function renderDone(){
+  const wrap = el(`<div><div class="card"><h2>ייצוא</h2><p class="sub">בחרו איך להוסיף כל פריט ליומן שלכם.</p><p class="hint">✓ התצלומים נמחקו מהזיכרון - נשארו רק הנתונים שחולצו מהם.</p></div></div>`);
+
+  const eventItems = state.events.filter(e=> e.item_type !== 'task');
+  const taskItems = state.events.filter(e=> e.item_type === 'task');
+
+  if(eventItems.length){
+    wrap.appendChild(el(`<div class="section-title">אירועים</div>`));
+    eventItems.forEach(ev=>{
+      const card = el(`<div class="event-card">
+        <strong style="font-family:'Frank Ruhl Libre',serif; font-size:16px;">${escapeHtml(ev.title||'אירוע')}</strong>
+        <div class="hint">${ev.date}${ev.time ? ' · '+ev.time : ' · כל היום'}${ev.location ? ' · '+escapeHtml(ev.location) : ''}</div>
+        <div class="export-buttons">
+          <a class="btn btn-outline" href="${googleCalUrl(ev)}" target="_blank" style="text-decoration:none;">🗓️ הוספה ל‑Google Calendar</a>
+          <a class="btn btn-outline" href="${outlookUrl(ev)}" target="_blank" style="text-decoration:none;">📨 הוספה ל‑Outlook</a>
+        </div>
+      </div>`);
+      wrap.appendChild(card);
+    });
+  }
+
+  if(taskItems.length){
+    wrap.appendChild(el(`<div class="section-title">משימות</div>`));
+    if(!GOOGLE_CLIENT_ID){
+      wrap.appendChild(el(`<div class="error-box">כדי להוסיף משימות ישירות ל-Google Tasks צריך להגדיר GOOGLE_CLIENT_ID בקוד (ראו הערה בראש הקובץ). בינתיים אפשר להוריד את קובץ ה-ICS למטה.</div>`));
+    }
+    taskItems.forEach(task=>{
+      const card = el(`<div class="event-card">
+        <strong style="font-family:'Frank Ruhl Libre',serif; font-size:16px;">${escapeHtml(task.title||'משימה')}</strong>
+        <div class="hint">${task.date ? task.date : 'ללא תאריך יעד'}${task.notes ? ' · '+escapeHtml(task.notes) : ''}</div>
+        <div class="export-buttons">
+          <button class="btn-green task-add-btn" ${task._addedToGoogleTasks ? 'disabled' : ''}>${task._addedToGoogleTasks ? '✓ נוסף ל-Google Tasks' : (state.googleTasksToken ? '➕ הוספה ל-Google Tasks' : '🔑 התחברות + הוספה ל-Google Tasks')}</button>
+        </div>
+      </div>`);
+      card.querySelector('.task-add-btn').onclick = ()=> addToGoogleTasks(task);
+      wrap.appendChild(card);
+    });
+  }
+
+  const bulk = el(`<div>
+    <button class="btn-green" id="ics-btn">⬇ הורדת קובץ ICS (אירועים + משימות)</button>
+    <button class="btn-outline" id="new-scan-btn" style="margin-top:8px;">📷 סריקת פתק חדש</button>
+  </div>`);
+  bulk.querySelector('#ics-btn').onclick = ()=> downloadICS(state.events);
+  bulk.querySelector('#new-scan-btn').onclick = ()=>{ state.noteImages=[]; state.events=[]; state.screen='scan'; render(); };
+  wrap.appendChild(bulk);
+  return wrap;
+}
+
+function escapeAttr(s){ return (s||'').replace(/"/g,'&quot;'); }
+function escapeHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ---------- init ----------
+(async function init(){
+  await loadCalibration();
+  render();
+})();
+</script>
+</body>
+</html>
